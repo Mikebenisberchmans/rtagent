@@ -67,10 +67,21 @@ class Telemetry:
 def _pct(xs: list[float], q: float) -> float | None:
     return float(np.percentile(xs, q)) if xs else None
 
+DETECTION_GRACE_S = 0.1  # blind window of any frame-based detector (capture period + diff + scheduling)
 
-def summarize(tel: Telemetry, scenario: Scenario | None = None, t0: float = 0.0) -> dict[str, Any]:
+
+def summarize(
+    tel: Telemetry,
+    scenario: Scenario | None = None,
+    t0: float = 0.0,
+    grace_s: float = DETECTION_GRACE_S,
+) -> dict[str, Any]:
     """Latency stats are computed over actions executed from a *valid* (non-superseded)
-    intent. Latency = execution time - earliest stimulus behind the inference call."""
+    intent. Latency = execution time - earliest stimulus behind the inference call.
+
+    An action counts as "executed on a drifted UI" only if the screen had already changed
+    more than `grace_s` before it ran; changes inside that window are undetectable by any
+    frame-based detector, so they are not counted against the agent."""
     executed = [r for r in tel.records if r.status in ("executed", "flagged_drift")]
     stale_exec = [
         r
@@ -88,7 +99,9 @@ def summarize(tel: Telemetry, scenario: Scenario | None = None, t0: float = 0.0)
     drift_exec = 0
     if scenario is not None:
         drift_exec = sum(
-            1 for r in executed if r.frame_scene is not None and r.frame_scene != scenario.scene_at(r.ts - t0)
+            1
+            for r in executed
+            if r.frame_scene is not None and r.frame_scene != scenario.scene_at(r.ts - t0 - grace_s)
         )
     c = tel.counters
     calls = len(tel.calls)
