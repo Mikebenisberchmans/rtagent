@@ -1,0 +1,52 @@
+[project]
+name = "rtagent"
+version = "0.1.0"
+description = "Real-time concurrent computer-use agent prototype + sequential baseline + benchmark"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "httpx[http2]>=0.27"]
+
+[project.optional-dependencies]
+live = ["mss>=9.0", "pillow>=10.0", "pyautogui>=0.9.54", "sounddevice>=0.4.7"]
+dash = ["fastapi>=0.110", "uvicorn>=0.29"]
+
+[dependency-groups]
+dev = ["ruff>=0.5", "mypy>=1.10", "pytest>=8.0"]
+
+[project.scripts]
+rtagent = "rtagent.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rtagent"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/rtagent/server.py" = ["E501"]
+"tests/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "bench.py"]
+
+[[tool.mypy.overrides]]
+module = ["mss.*", "pyautogui.*", "sounddevice.*", "PIL.*", "fastapi.*", "uvicorn.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = ["rtagent.server"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
